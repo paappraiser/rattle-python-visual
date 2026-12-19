@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rattle vs Python — Compile-time vs Runtime</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f0f14; color: #e0e0e0; margin: 0; padding: 20px; }
+  h1 { text-align: center; color: #fff; }
+  .subtitle { text-align: center; color: #888; margin-bottom: 30px; }
+  .container { display: flex; gap: 20px; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+  .panel { flex: 1; min-width: 300px; background: #1a1a22; border-radius: 12px; padding: 20px; border: 1px solid #333; }
+  .panel h2 { margin-top: 0; }
+  .python { border-color: #f44; }
+  .rattle { border-color: #4f4; }
+  pre { background: #111; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 14px; }
+  .status { height: 80px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; margin-top: 15px; border-radius: 8px; transition: all 0.3s; }
+  .crash { background: #3a1111; color: #f66; animation: pulse 0.5s infinite alternate; }
+  .blocked { background: #113a11; color: #6f6; }
+  .idle { background: #222; color: #888; }
+  button { background: #333; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin: 10px 5px; }
+  button:hover { background: #444; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.6; } }
+  .proof { color: #6cf; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Rattle vs Python</h1>
+<p class="subtitle">Same out-of-bounds access. One crashes when it runs. The other never builds without a proof.</p>
+<div style="text-align:center">
+  <button onclick="runDemo()">Run Demo</button>
+  <button onclick="resetDemo()">Reset</button>
+</div>
+<div class="container">
+  <div class="panel python">
+    <h2>Python — Runtime Failure</h2>
+    <pre id="py-code">data = [10, 20, 30]
+index = 5          # past the end
+print(data[index])</pre>
+    <div id="py-status" class="status idle">Waiting...</div>
+  </div>
+  <div class="panel rattle">
+    <h2>Rattle — Compile-time Proof</h2>
+    <pre id="rt-code">fn at(v: &Vec<i32>, i: usize) -> i32
+  requires i < v.len()
+{
+  v[i]   // no bounds check needed
+}</pre>
+    <div id="rt-status" class="status idle">Waiting...</div>
+  </div>
+</div>
+<script>
+function runDemo() {
+  const pyStatus = document.getElementById('py-status');
+  const rtStatus = document.getElementById('rt-status');
+  pyStatus.className = 'status idle';
+  rtStatus.className = 'status idle';
+  pyStatus.textContent = 'Running...';
+  rtStatus.textContent = 'Building...';
+
+  setTimeout(() => {
+    pyStatus.className = 'status crash';
+    pyStatus.innerHTML = '💥 IndexError:<br>list index out of range';
+  }, 800);
+
+  setTimeout(() => {
+    rtStatus.className = 'status blocked';
+    rtStatus.innerHTML = '🚫 Build failed<br><span class="proof">unproven: i < v.len()</span>';
+  }, 1200);
+}
+function resetDemo() {
+  document.getElementById('py-status').className = 'status idle';
+  document.getElementById('py-status').textContent = 'Waiting...';
+  document.getElementById('rt-status').className = 'status idle';
+  document.getElementById('rt-status').textContent = 'Waiting...';
+}
+</script>
+</body>
+</html>
